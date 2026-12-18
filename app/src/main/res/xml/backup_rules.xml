@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: back up only when the backup is client-side encrypted (screen lock set). -->
+<full-backup-content>
+    <include domain="database" path="messages.db" requireFlags="clientSideEncryption" />
+    <include domain="sharedpref" path="settings.xml" requireFlags="clientSideEncryption" />
+</full-backup-content>

@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BirrPulse — Smart SMS Financial Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            emerald: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              200: '#A7F3D0',
+              300: '#6EE7B7',
+              400: '#34D399',
+              500: '#10B981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065F46',
+              900: '#064E3B',
+              950: '#022C22',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbars for horizontal strips & mobile viewport */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid #10B981;
+      animation: pulseRing 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-900 antialiased selection:bg-emerald-200 selection:text-emerald-950 flex justify-center min-h-screen sm:py-6">
+
+  <!-- Mobile-First App Shell -->
+  <div id="app-shell" class="relative w-full max-w-[440px] bg-slate-50 sm:rounded-[36px] sm:shadow-2xl sm:border-[6px] sm:border-slate-800 flex flex-col min-h-screen sm:min-h-[844px] sm:max-h-[880px] overflow-hidden">
+
+    <!-- Top App Header -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/70 px-4 pt-4 pb-3 sticky top-0 z-30">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-800 flex items-center justify-center text-white shadow-sm shadow-emerald-600/30">
+            <!-- Brand Pulse Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-8 4 16 3-8h4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 id="header-brand-title" class="font-bold text-base tracking-tight text-slate-900">BirrPulse</h1>
+              <span class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                SMS Sync
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500" id="header-subtitle">Monitoring 4 SMS Sender IDs</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Hide/Show Balance Eye Toggle -->
+          <button id="toggle-privacy-btn" title="Toggle Balance Privacy" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 transition">
+            <svg id="eye-open-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <svg id="eye-closed-icon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+          </button>
+
+          <!-- Simulate Incoming Bank SMS CTA -->
+          <button onclick="openSimulatorModal()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm shadow-emerald-600/25 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Parse SMS</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Account Scope Isolation Strip (Select / Deselect Accounts) -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Account Scope (Tap to Isolate)</span>
+          <div class="flex items-center gap-2">
+            <button onclick="selectAllAccounts()" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 transition">Select All</button>
+            <span class="text-slate-300">•</span>
+            <button onclick="isolateSingleDefault()" class="text-[11px] font-medium text-slate-500 hover:text-slate-700 transition">Solo CBE</button>
+          </div>
+        </div>
+        <div id="account-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-24 space-y-4">
+
+      <!-- TAB 1: DASHBOARD / OVERVIEW VIEW -->
+      <section id="view-dashboard" class="space-y-4">
+
+        <!-- Hero Balance Card -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#022C22] text-white p-5 shadow-lg shadow-emerald-950/20">
+          <!-- Subtle Decorative Glow -->
+          <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none"></div>
+          <div class="absolute -left-12 -bottom-12 w-36 h-36 rounded-full bg-teal-300/10 blur-2xl pointer-events-none"></div>
+
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="balance-scope-badge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-100 border border-white/15 backdrop-blur-xs">
+                All 4 Accounts Combined
+              </span>
+              <span class="text-[11px] text-emerald-200/80 font-mono" id="last-sms-sync-label">Last SMS: 12m ago</span>
+            </div>
+
+            <div class="mt-2 mb-4">
+              <p class="text-xs text-emerald-200/90 font-medium">Available Parsed Balance</p>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span class="text-sm font-semibold text-emerald-300">ETB</span>
+                <h2 id="hero-total-balance" class="text-3xl font-extrabold tracking-tight tabular-nums">148,920.50</h2>
+              </div>
+            </div>
+
+            <!-- Inflow vs Outflow Summary Tiles -->
+            <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-white/15">
+              <div class="bg-white/10 rounded-2xl p-2.5 backdrop-blur-xs">
+                <div class="flex items-center gap-1.5 text-emerald-200 text-[11px] font-medium mb-0.5">
+                  <span class="w-4 h-4 rounded-full bg-emerald-400/20 text-emerald-300 flex items-center justify-center">
+                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                    </svg>
+                  </span>
+                  <span>Money In (Dec)</span>
+                </div>
+                <p id="hero-total-in" class="text-sm font-bold text-white tabular-nums">+ ETB 65,900.00</p>
+              </div>
+
+              <div class="bg-white/10 rounded-2xl p-2.5 backdrop-blur-xs">
+                <div class="flex items-center gap-1.5 text-rose-200 text-[11px] font-medium mb-0.5">
+                  <span class="w-4 h-4 rounded-full bg-rose-400/20 text-rose-300 flex items-center justify-center">
+                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                    </svg>
+                  </span>
+                  <span>Money Out (Dec)</span>
+                </div>
+                <p id="hero-total-out" class="text-sm font-bold text-white tabular-nums">- ETB 24,620.00</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Individual Account Wallets Carousel (Quick Solo Isolation) -->
+        <div>
+          <div class="flex items-center justify-between mb-2 px-0.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Account Wallets</h3>
+            <span class="text-[11px] text-slate-400">Tap card to isolate • Checkbox to merge</span>
+          </div>
+          <div id="account-cards-strip" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Parsed SMS Transaction Feed -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Parsed SMS Ledger</h3>
+              <p id="feed-scope-subtitle" class="text-[11px] text-slate-500">Showing transactions from 4 accounts</p>
+            </div>
+
+            <!-- Direction Segmented Filter -->
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
+              <button onclick="setDirectionFilter('all')" id="dir-btn-all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-emerald-800 shadow-xs transition">All</button>
+              <button onclick="setDirectionFilter('in')" id="dir-btn-in" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition">In</button>
+              <button onclick="setDirectionFilter('out')" id="dir-btn-out" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition">Out</button>
+            </div>
+          </div>
+
+          <!-- Search Filter inside Feed -->
+          <div class="relative">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="tx-search-input" type="text" oninput="renderDashboard()" placeholder="Search merchant, sender, or FT ref..." class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 transition" />
+          </div>
+
+          <div id="transaction-feed-list" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- TAB 2: COMPREHENSIVE ANALYTICS VIEW -->
+      <section id="view-analytics" class="hidden space-y-4">
+
+        <!-- 1. Multi-Granularity Timeframe & Period Selector Card -->
+        <div class="bg-[#0A2E1F] text-white rounded-3xl p-4 shadow-lg shadow-emerald-950/20 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-emerald-500/15 blur-xl pointer-events-none"></div>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Ledger Time-Slice</span>
+                <h2 class="text-sm font-bold text-white" id="analytics-hero-title">All Years (2024 – 2026)</h2>
+              </div>
+
+              <!-- Granularity Segmented Control -->
+              <div class="inline-flex bg-emerald-950/90 p-1 rounded-xl border border-emerald-700/50">
+                <button onclick="setAnalyticsGranularity('month')" id="gran-btn-month" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500 text-emerald-950 transition">Month</button>
+                <button onclick="setAnalyticsGranularity('quarter')" id="gran-btn-quarter" class="px-2 py-1 rounded-lg text-[10px] font-semibold text-emerald-200 hover:text-white transition">Quarter</button>
+                <button onclick="setAnalyticsGranularity('year')" id="gran-btn-year" class="px-2 py-1 rounded-lg text-[10px] font-semibold text-emerald-200 hover:text-white transition">Year</button>
+              </div>
+            </div>
+
+            <!-- Year & Specific Period Selectors -->
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-medium text-emerald-300/90 mb-1">Filter Year</label>
+                <select id="analytics-year-select" onchange="onAnalyticsYearChange()" class="w-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold rounded-xl px-2.5 py-2 border border-white/15 focus:outline-none cursor-pointer">
+                  <option value="all" class="text-slate-900">All Years (2024–2026)</option>
+                  <option value="2026" class="text-slate-900" selected>2026 (Current)</option>
+                  <option value="2025" class="text-slate-900">2025</option>
+                  <option value="2024" class="text-slate-900">2024</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-medium text-emerald-300/90 mb-1" id="analytics-subperiod-label">Filter Month / Quarter</label>
+                <select id="analytics-subperiod-select" onchange="renderAnalytics()" class="w-full bg-white/10 hover:bg-white/15 text-white text-xs font-semibold rounded-xl px-2.5 py-2 border border-white/15 focus:outline-none cursor-pointer">
+                  <!-- Populated dynamically by JS -->
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
+              <span id="analytics-scope-label" class="text-emerald-200 truncate">Combined across 4 accounts</span>
+              <span id="analytics-tx-total-pill" class="font-mono font-bold text-emerald-300 shrink-0">0 SMS</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Executive Cash Flow KPI Strip -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Net Cash Flow -->
+          <div class="col-span-2 bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-xs flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-semibold text-slate-500">Net Cash Flow (In − Out)</span>
+              <p id="kpi-net-flow" class="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">+ ETB 0.00</p>
+            </div>
+            <div class="text-right">
+              <span id="kpi-savings-badge" class="inline-block text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Savings Rate 0%
+              </span>
+              <p id="kpi-fee-summary" class="text-[10px] text-slate-400 mt-1 tabular-nums">Fees & VAT: ETB 0.00</p>
+            </div>
+          </div>
+
+          <!-- Total Birr Received -->
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold text-slate-500">Birr Received</span>
+              <span class="w-5 h-5 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                </svg>
+              </span>
+            </div>
+            <p id="kpi-total-in" class="text-sm font-extrabold text-emerald-700 tabular-nums">ETB 0.00</p>
+            <p id="kpi-in-meta" class="text-[10px] text-slate-400 mt-1 tabular-nums">0 credits • Avg 0</p>
+          </div>
+
+          <!-- Total Birr Sent -->
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold text-slate-500">Birr Sent</span>
+              <span class="w-5 h-5 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                </svg>
+              </span>
+            </div>
+            <p id="kpi-total-out" class="text-sm font-extrabold text-slate-900 tabular-nums">ETB 0.00</p>
+            <p id="kpi-out-meta" class="text-[10px] text-slate-400 mt-1 tabular-nums">0 debits • Avg 0</p>
+          </div>
+
+          <!-- Largest Single Credit & Debit -->
+          <div class="bg-emerald-50/70 rounded-2xl p-2.5 border border-emerald-200/70">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Largest Credit</span>
+            <p id="kpi-max-in-amt" class="text-xs font-extrabold text-emerald-700 tabular-nums mt-0.5">+ ETB 0.00</p>
+            <p id="kpi-max-in-party" class="text-[10px] text-slate-600 truncate mt-0.5">—</p>
+          </div>
+
+          <div class="bg-rose-50/60 rounded-2xl p-2.5 border border-rose-200/70">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-rose-800">Largest Debit</span>
+            <p id="kpi-max-out-amt" class="text-xs font-extrabold text-rose-700 tabular-nums mt-0.5">- ETB 0.00</p>
+            <p id="kpi-max-out-party" class="text-[10px] text-slate-600 truncate mt-0.5">—</p>
+          </div>
+        </div>
+
+        <!-- 3. Interactive Cash Flow Trajectory Chart (SVG Dual-Bar + Net Trend) -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Cash Flow Trajectory</h3>
+              <p id="chart-subtitle" class="text-[11px] text-slate-500">Tap or hover bars to inspect period totals</p>
+            </div>
+            <div class="flex items-center gap-2.5 text-[10px] font-semibold">
+              <span class="inline-flex items-center gap-1 text-emerald-700">
+                <span class="w-2 h-2 rounded-xs bg-emerald-500"></span>In
+              </span>
+              <span class="inline-flex items-center gap-1 text-rose-600">
+                <span class="w-2 h-2 rounded-xs bg-rose-400"></span>Out
+              </span>
+              <span class="inline-flex items-center gap-1 text-emerald-950">
+                <span class="w-2 h-2 rounded-full bg-emerald-900"></span>Net
+              </span>
+            </div>
+          </div>
+
+          <!-- Active Hovered / Tapped Bar Tooltip Readout -->
+          <div id="chart-inspector-strip" class="mb-2.5 px-3 py-2 rounded-xl bg-[#F7FAF8] border border-emerald-200/70 flex items-center justify-between text-[11px]">
+            <span id="chart-hover-period" class="font-bold text-slate-800">Select a bar below</span>
+            <div class="flex items-center gap-2 tabular-nums">
+              <span id="chart-hover-in" class="font-semibold text-emerald-700">+0</span>
+              <span class="text-slate-300">|</span>
+              <span id="chart-hover-out" class="font-semibold text-rose-600">-0</span>
+            </div>
+          </div>
+
+          <!-- Responsive Interactive SVG Container -->
+          <div id="cashflow-svg-container" class="w-full overflow-x-auto no-scrollbar">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- 4. Counterparty Intelligence: Most Birr Received From & Most Birr Sent To -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Counterparty Leaderboard</h3>
+              <p class="text-[11px] text-slate-500">Tap any person/merchant to inspect raw SMS</p>
+            </div>
+
+            <!-- Sort Toggle: Volume (ETB) vs Frequency (Count) -->
+            <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80">
+              <button onclick="setCounterpartySort('volume')" id="cp-sort-volume" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-white text-emerald-800 shadow-xs transition">ETB Vol</button>
+              <button onclick="setCounterpartySort('count')" id="cp-sort-count" class="px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-600 hover:text-slate-900 transition">Freq</button>
+            </div>
+          </div>
+
+          <!-- Counterparty Search Filter -->
+          <div class="relative">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="cp-search-input" type="text" oninput="renderCounterpartyLeaderboards()" placeholder="Filter sender or recipient name..." class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 transition" />
+          </div>
+
+          <!-- Sub-Section A: Most Birr Received From -->
+          <div class="pt-1">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <h4 class="text-xs font-extrabold uppercase tracking-wide text-emerald-900">Most Birr Received From</h4>
+              </div>
+              <span id="cp-in-count-badge" class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">0 sources</span>
+            </div>
+            <div id="top-received-list" class="space-y-2">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 my-2"></div>
+
+          <!-- Sub-Section B: Most Birr Sent To -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                <h4 class="text-xs font-extrabold uppercase tracking-wide text-slate-800">Most Birr Sent To</h4>
+              </div>
+              <span id="cp-out-count-badge" class="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">0 destinations</span>
+            </div>
+            <div id="top-sent-list" class="space-y-2">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Category Breakdown & Bank/Channel Volume Split -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Outflow Category Breakdown</h3>
+                <p class="text-[11px] text-slate-500">Auto-classified from SMS merchant & reference tags</p>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Expenses</span>
+            </div>
+            <div id="category-breakdown-list" class="space-y-2.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3">
+            <h3 class="text-sm font-bold text-slate-900 mb-0.5">SMS Channel & Bank Volume Share</h3>
+            <p class="text-[11px] text-slate-500 mb-2.5">Total turnover (In + Out) across active accounts</p>
+            <div id="account-share-bars" class="space-y-2.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Automated SMS Ledger Insights -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Automated SMS Insights</h3>
+            <span class="text-[10px] font-semibold text-emerald-700">Live Engine</span>
+          </div>
+          <div id="smart-sms-insights-list" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- TAB 3: SMS PARSER RULES & SENDERS VIEW -->
+      <section id="view-rules" class="hidden space-y-4">
+        <div class="bg-emerald-900 text-white rounded-3xl p-4 shadow-md">
+          <div class="flex items-center gap-2.5 mb-2">
+            <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold">On-Device Regex SMS Engine</h3>
+              <p class="text-[11px] text-emerald-200">100% local parsing • Zero bank credentials required</p>
+            </div>
+          </div>
+          <p class="text-xs text-emerald-100/90 leading-relaxed">
+            BirrPulse listens exclusively to verified Ethiopian bank & mobile money shortcodes, extracting transaction amounts, service fees, VAT, and post-transaction balances automatically.
+          </p>
+        </div>
+
+        <div class="space-y-2.5" id="sms-rules-list">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- TAB 4: ACCOUNTS MANAGER VIEW -->
+      <section id="view-accounts" class="hidden space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Connected SMS Accounts</h3>
+            <p class="text-[11px] text-slate-500">Toggle visibility in merged totals & feeds</p>
+          </div>
+          <button onclick="selectAllAccounts()" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+            Enable All
+          </button>
+        </div>
+
+        <div id="accounts-manager-list" class="space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-3 py-2 flex items-center justify-around sticky bottom-0 z-30">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-emerald-700 bg-emerald-50/80 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-[10px] font-bold">Overview</span>
+      </button>
+
+      <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-item flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-slate-400 hover:text-slate-700 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Analytics</span>
+      </button>
+
+      <button onclick="switchTab('rules')" id="nav-rules" class="nav-item flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-slate-400 hover:text-slate-700 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+        <span class="text-[10px] font-semibold">SMS Rules</span>
+      </button>
+
+      <button onclick="switchTab('accounts')" id="nav-accounts" class="nav-item flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-slate-400 hover:text-slate-700 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Accounts</span>
+      </button>
+    </nav>
+
+    <!-- MODAL 1: LIVE SMS PARSER SIMULATOR DRAWER -->
+    <div id="simulator-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </span>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Live SMS Alert Parser</h3>
+              <p class="text-[11px] text-slate-500">Simulate receiving a CBE, Telebirr, BoA, or Awash SMS</p>
+            </div>
+          </div>
+          <button onclick="closeSimulatorModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Quick Sample Templates -->
+        <div class="mb-3">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1.5">Tap a Sample SMS Template:</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="loadSampleSMS('cbe_debit')" class="text-[11px] font-medium px-2.5 py-1.5 rounded-xl bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100 transition">
+              CBE Debit (-1,450 ETB)
+            </button>
+            <button onclick="loadSampleSMS('telebirr_in')" class="text-[11px] font-medium px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition">
+              Telebirr 127 Credit (+3,200 ETB)
+            </button>
+            <button onclick="loadSampleSMS('boa_debit')" class="text-[11px] font-medium px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+              BoA Transfer (-820 ETB)
+            </button>
+            <button onclick="loadSampleSMS('awash_in')" class="text-[11px] font-medium px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition">
+              AwashBank Deposit (+15,000 ETB)
+            </button>
+          </div>
+        </div>
+
+        <!-- Sender ID & Raw SMS Input -->
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">SMS Sender ID</label>
+            <select id="sim-sender" onchange="previewParsedSMS()" class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+              <option value="CBE">CBE (Commercial Bank of Ethiopia)</option>
+              <option value="127">127 (Telebirr Mobile Money)</option>
+              <option value="BoA">BoA (Bank of Abyssinia)</option>
+              <option value="AwashBank">AwashBank (Awash Bank)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Raw SMS Message Content</label>
+            <textarea id="sim-sms-text" rows="4" oninput="previewParsedSMS()" class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 leading-relaxed" placeholder="Paste bank SMS alert here..."></textarea>
+          </div>
+
+          <!-- Live Extracted Preview Box -->
+          <div class="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Extracted Structured Fields</span>
+              <span id="sim-confidence-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-600 text-white">99.4% Match</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-white p-2 rounded-xl border border-emerald-100">
+                <span class="block text-[10px] text-slate-400">Type & Amount</span>
+                <span id="sim-prev-amount" class="font-bold text-rose-600">- ETB 1,450.00</span>
+              </div>
+              <div class="bg-white p-2 rounded-xl border border-emerald-100">
+                <span class="block text-[10px] text-slate-400">New Account Balance</span>
+                <span id="sim-prev-balance" class="font-bold text-slate-900">ETB 82,800.00</span>
+              </div>
+              <div class="bg-white p-2 rounded-xl border border-emerald-100">
+                <span class="block text-[10px] text-slate-400">Merchant / Party</span>
+                <span id="sim-prev-party" class="font-semibold text-slate-800 truncate block">Kaldis Coffee Bole</span>
+              </div>
+              <div class="bg-white p-2 rounded-xl border border-emerald-100">
+                <span class="block text-[10px] text-slate-400">Auto-Category</span>
+                <span id="sim-prev-cat" class="font-semibold text-emerald-700">Food & Dining</span>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="commitSimulatedSMS()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition active:scale-[0.99]">
+            Add Parsed SMS to Ledger & Update Balance
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 2: TRANSACTION RAW SMS DETAIL INSPECTOR -->
+    <div id="tx-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <div id="detail-icon-box" class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+              CBE
+            </div>
+            <div>
+              <h3 id="detail-merchant" class="text-sm font-bold text-slate-900">Transaction Title</h3>
+              <p id="detail-timestamp" class="text-[11px] text-slate-500">Dec 16, 2026 • 1:42 PM</p>
+            </div>
+          </div>
+          <button onclick="closeDetailModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 text-center mb-4">
+          <span id="detail-direction-label" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Debit / Outflow</span>
+          <p id="detail-amount" class="text-2xl font-extrabold text-slate-900 mt-1.5 tabular-nums">- ETB 1,250.00</p>
+          <p id="detail-new-bal" class="text-xs text-slate-500 mt-1">Post-SMS Balance: <span class="font-semibold text-slate-800">ETB 84,250.00</span></p>
+        </div>
+
+        <!-- Structured Metadata Grid -->
+        <div class="grid grid-cols-2 gap-2 text-xs mb-4">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="block text-[10px] text-slate-400">Source Account</span>
+            <span id="detail-account-name" class="font-semibold text-slate-800">CBE •••• 4821</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="block text-[10px] text-slate-400">SMS Sender ID</span>
+            <span id="detail-sender-id" class="font-mono font-semibold text-emerald-700">CBE</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="block text-[10px] text-slate-400">Reference / FT No.</span>
+            <span id="detail-ref" class="font-mono font-semibold text-slate-800">FT263509812A</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <span class="block text-[10px] text-slate-400">Service Fee + VAT</span>
+            <span id="detail-fee" class="font-semibold text-slate-800">ETB 11.50</span>
+          </div>
+        </div>
+
+        <!-- Original Raw SMS Bubble -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold text-slate-700">Original Raw SMS Message</span>
+            <button onclick="copyRawSMS()" id="copy-sms-btn" class="text-[11px] font-semibold text-emerald-700 hover:underline">Copy Text</button>
+          </div>
+          <div id="detail-raw-sms" class="p-3 rounded-2xl bg-slate-900 text-emerald-100 font-mono text-[11px] leading-relaxed border border-slate-800">
+            Dear Customer, your Account 1000294821 has been debited with ETB 1,250.00...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 3: COUNTERPARTY SMS HISTORY DRILLDOWN DRAWER -->
+    <div id="counterparty-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[85vh] flex flex-col">
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <div class="min-w-0 pr-2">
+            <div class="flex items-center gap-1.5">
+              <span id="cp-modal-dir-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Incoming Source</span>
+              <span id="cp-modal-period-badge" class="text-[10px] font-semibold text-slate-500">2026</span>
+            </div>
+            <h3 id="cp-modal-name" class="text-base font-extrabold text-slate-900 truncate mt-1">Counterparty Name</h3>
+          </div>
+          <button onclick="closeCounterpartyModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Counterparty Summary Banner -->
+        <div class="bg-[#0A2E1F] text-white rounded-2xl p-3.5 mb-3 shrink-0 flex items-center justify-between">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">Cumulative Volume</span>
+            <p id="cp-modal-total" class="text-lg font-extrabold tabular-nums mt-0.5">ETB 0.00</p>
+          </div>
+          <div class="text-right">
+            <span id="cp-modal-count" class="text-xs font-bold text-emerald-300 block">0 SMS</span>
+            <span id="cp-modal-avg" class="text-[10px] text-emerald-100/80 tabular-nums">Avg: ETB 0.00</span>
+          </div>
+        </div>
+
+        <!-- Scrollable List of Matched SMS Transactions -->
+        <div id="cp-modal-tx-list" class="space-y-2 overflow-y-auto pr-0.5 flex-1">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-banner" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-xl border border-emerald-500/40 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">SMS Parsed & Balance Updated</span>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & ETHIOPIAN BANKING / TELEBIRR DATA MODEL
+    // =========================================================================
+    const accounts = [
+      {
+        id: 'cbe',
+        name: 'Commercial Bank of Ethiopia',
+        shortName: 'CBE',
+        senderId: 'CBE',
+        mask: '•••• 4821',
+        balance: 84250.00,
+        lastSync: '12 mins ago',
+        selected: true,
+        badgeBg: 'bg-purple-100 text-purple-800 border-purple-200',
+        dotColor: 'bg-purple-600',
+        cardGradient: 'from-purple-900 to-indigo-950',
+        regexPattern: 'Account\\s1000\\*+\\d+\\s(debited|credited)\\swith\\sETB\\s([\\d,.]+)'
+      },
+      {
+        id: 'telebirr',
+        name: 'Telebirr Wallet',
+        shortName: 'Telebirr',
+        senderId: '127',
+        mask: '0911•••892',
+        balance: 12480.50,
+        lastSync: '38 mins ago',
+        selected: true,
+        badgeBg: 'bg-sky-100 text-sky-800 border-sky-200',
+        dotColor: 'bg-sky-500',
+        cardGradient: 'from-sky-700 to-cyan-900',
+        regexPattern: 'From\\s127:\\sYou\\shave\\s(received|transferred)\\sETB\\s([\\d,.]+)'
+      },
+      {
+        id: 'boa',
+        name: 'Bank of Abyssinia',
+        shortName: 'BoA',
+        senderId: 'BoA',
+        mask: '•••• 7104',
+        balance: 31890.00,
+        lastSync: '3 hours ago',
+        selected: true,
+        badgeBg: 'bg-amber-100 text-amber-800 border-amber-200',
+        dotColor: 'bg-amber-500',
+        cardGradient: 'from-amber-700 to-yellow-900',
+        regexPattern: 'BoA\\sAlert:\\sAcct\\s\\*+7104\\s(DR|CR)\\sETB\\s([\\d,.]+)'
+      },
+      {
+        id: 'awash',
+        name: 'Awash Bank',
+        shortName: 'Awash',
+        senderId: 'AwashBank',
+        mask: '•••• 3319',
+        balance: 20300.00,
+        lastSync: 'Yesterday',
+        selected: true,
+        badgeBg: 'bg-blue-100 text-blue-800 border-blue-200',
+        dotColor: 'bg-blue-600',
+        cardGradient: 'from-blue-800 to-slate-900',
+        regexPattern: 'AwashBank:\\sYour\\saccount\\s\\*+3319\\sis\\s(credited|debited)\\sETB\\s([\\d,.]+)'
+      }
+    ];
+
+    let transactions = [
+      // --- 2026 TRANSACTIONS ---
+      {
+        id: 'tx-1',
+        accountId: 'cbe',
+        type: 'out',
+        amount: 1250.00,
+        fee: 11.50,
+        merchant: 'Shoa Supermarket Bole',
+        category: 'Food & Dining',
+        timestamp: 'Dec 16, 2026 • 1:42 PM',
+        dateStr: '2026-12-16',
+        daysAgo: 0,
+        ref: 'FT263509812A',
+        balanceAfter: 84250.00,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been debited with ETB 1,250.00 for POS Purchase at Shoa Supermarket Bole. Service charge ETB 10.00 + VAT ETB 1.50. Current Balance is ETB 84,250.00. Ref: FT263509812A.'
+      },
+      {
+        id: 'tx-2',
+        accountId: 'telebirr',
+        type: 'out',
+        amount: 340.00,
+        fee: 3.00,
+        merchant: 'Ride Transport Addis',
+        category: 'Transport',
+        timestamp: 'Dec 16, 2026 • 11:15 AM',
+        dateStr: '2026-12-16',
+        daysAgo: 0,
+        ref: 'BL9482019X',
+        balanceAfter: 12480.50,
+        rawSms: 'You have paid ETB 340.00 to Ride Transport Addis (Merchant ID 40291) on 16/12/2026 11:15:08. Transaction fee ETB 3.00. Your current Telebirr balance is ETB 12,480.50. Ref: BL9482019X.'
+      },
+      {
+        id: 'tx-3',
+        accountId: 'cbe',
+        type: 'in',
+        amount: 42000.00,
+        fee: 0.00,
+        merchant: 'Tech Solutions PLC (Payroll)',
+        category: 'Salary & Income',
+        timestamp: 'Dec 15, 2026 • 4:30 PM',
+        dateStr: '2026-12-15',
+        daysAgo: 1,
+        ref: 'FT263497721K',
+        balanceAfter: 85511.50,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been credited with ETB 42,000.00 from Tech Solutions PLC (Payroll). Your Current Balance is ETB 85,511.50. Ref: FT263497721K.'
+      },
+      {
+        id: 'tx-4',
+        accountId: 'boa',
+        type: 'out',
+        amount: 2850.00,
+        fee: 15.00,
+        merchant: 'Ethio Telecom Fiber',
+        category: 'Utilities',
+        timestamp: 'Dec 14, 2026 • 2:10 PM',
+        dateStr: '2026-12-14',
+        daysAgo: 2,
+        ref: 'BOA8839201',
+        balanceAfter: 31890.00,
+        rawSms: 'BoA Alert: Your account ****7104 has been debited with ETB 2,850.00 for Ethio Telecom Fiber Broadband Bill Payment. Fee ETB 15.00. Available Bal: ETB 31,890.00. Ref: BOA8839201.'
+      },
+      {
+        id: 'tx-5',
+        accountId: 'telebirr',
+        type: 'in',
+        amount: 5400.00,
+        fee: 0.00,
+        merchant: 'Dawit Mekonnen',
+        category: 'Transfer',
+        timestamp: 'Dec 13, 2026 • 6:05 PM',
+        dateStr: '2026-12-13',
+        daysAgo: 3,
+        ref: 'BL9411022P',
+        balanceAfter: 12823.50,
+        rawSms: 'You have received ETB 5,400.00 from Dawit Mekonnen (0912****44) on 13/12/2026 18:05:12. Your current Telebirr balance is ETB 12,823.50. Ref: BL9411022P.'
+      },
+      {
+        id: 'tx-6',
+        accountId: 'awash',
+        type: 'in',
+        amount: 18500.00,
+        fee: 0.00,
+        merchant: 'Upwork FX Remittance',
+        category: 'Salary & Income',
+        timestamp: 'Dec 11, 2026 • 10:20 AM',
+        dateStr: '2026-12-11',
+        daysAgo: 5,
+        ref: 'AW7739102',
+        balanceAfter: 20300.00,
+        rawSms: 'AwashBank: Your account ****3319 has been credited with ETB 18,500.00 by Upwork FX Remittance Settlement. Current balance is ETB 20,300.00. Ref: AW7739102.'
+      },
+      {
+        id: 'tx-7',
+        accountId: 'telebirr',
+        type: 'out',
+        amount: 680.00,
+        fee: 0.00,
+        merchant: 'Kaldis Coffee Bole',
+        category: 'Food & Dining',
+        timestamp: 'Dec 10, 2026 • 9:00 AM',
+        dateStr: '2026-12-10',
+        daysAgo: 6,
+        ref: 'BL9300192D',
+        balanceAfter: 7423.50,
+        rawSms: 'You have paid ETB 680.00 to Kaldis Coffee Bole on 10/12/2026 09:00:14. Current Telebirr balance: ETB 7,423.50. Ref: BL9300192D.'
+      },
+      {
+        id: 'tx-8',
+        accountId: 'cbe',
+        type: 'out',
+        amount: 19500.00,
+        fee: 25.00,
+        merchant: 'Selamawit Tadesse (Rent)',
+        category: 'Housing & Rent',
+        timestamp: 'Dec 05, 2026 • 3:12 PM',
+        dateStr: '2026-12-05',
+        daysAgo: 11,
+        ref: 'FT263390018R',
+        balanceAfter: 43511.50,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been debited with ETB 19,500.00 for Transfer to Selamawit Tadesse (Rent). Service charge ETB 25.00. Current Balance is ETB 43,511.50.'
+      },
+      // --- NOVEMBER 2026 ---
+      {
+        id: 'tx-9',
+        accountId: 'cbe',
+        type: 'in',
+        amount: 42000.00,
+        fee: 0.00,
+        merchant: 'Tech Solutions PLC (Payroll)',
+        category: 'Salary & Income',
+        timestamp: 'Nov 28, 2026 • 4:10 PM',
+        dateStr: '2026-11-28',
+        daysAgo: 18,
+        ref: 'FT263321009A',
+        balanceAfter: 63036.50,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been credited with ETB 42,000.00 from Tech Solutions PLC (Payroll). Current Balance is ETB 63,036.50.'
+      },
+      {
+        id: 'tx-10',
+        accountId: 'cbe',
+        type: 'out',
+        amount: 19500.00,
+        fee: 25.00,
+        merchant: 'Selamawit Tadesse (Rent)',
+        category: 'Housing & Rent',
+        timestamp: 'Nov 05, 2026 • 11:05 AM',
+        dateStr: '2026-11-05',
+        daysAgo: 41,
+        ref: 'FT263091120B',
+        balanceAfter: 21036.50,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been debited with ETB 19,500.00 for Transfer to Selamawit Tadesse (Rent). Fee ETB 25.00.'
+      },
+      {
+        id: 'tx-11',
+        accountId: 'telebirr',
+        type: 'out',
+        amount: 4500.00,
+        fee: 10.00,
+        merchant: 'Abebe Fikadu (Family)',
+        category: 'Transfer',
+        timestamp: 'Nov 18, 2026 • 5:22 PM',
+        dateStr: '2026-11-18',
+        daysAgo: 28,
+        ref: 'BL8912004F',
+        balanceAfter: 8103.50,
+        rawSms: 'You have transferred ETB 4,500.00 to Abebe Fikadu (0911****77) on 18/11/2026. Transaction fee ETB 10.00. Ref: BL8912004F.'
+      },
+      {
+        id: 'tx-12',
+        accountId: 'awash',
+        type: 'in',
+        amount: 22400.00,
+        fee: 0.00,
+        merchant: 'Upwork FX Remittance',
+        category: 'Salary & Income',
+        timestamp: 'Nov 12, 2026 • 2:45 PM',
+        dateStr: '2026-11-12',
+        daysAgo: 34,
+        ref: 'AW7102938',
+        balanceAfter: 38800.00,
+        rawSms: 'AwashBank: Your account ****3319 has been credited with ETB 22,400.00 by Upwork FX Remittance. Current balance is ETB 38,800.00.'
+      },
+      // --- OCTOBER & EARLIER 2026 ---
+      {
+        id: 'tx-13',
+        accountId: 'cbe',
+        type: 'in',
+        amount: 42000.00,
+        fee: 0.00,
+        merchant: 'Tech Solutions PLC (Payroll)',
+        category: 'Salary & Income',
+        timestamp: 'Oct 29, 2026 • 3:55 PM',
+        dateStr: '2026-10-29',
+        daysAgo: 48,
+        ref: 'FT263029911X',
+        balanceAfter: 40561.50,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been credited with ETB 42,000.00 from Tech Solutions PLC (Payroll).'
+      },
+      {
+        id: 'tx-14',
+        accountId: 'boa',
+        type: 'out',
+        amount: 6400.00,
+        fee: 15.00,
+        merchant: 'Shoa Supermarket Bole',
+        category: 'Food & Dining',
+        timestamp: 'Oct 15, 2026 • 6:10 PM',
+        dateStr: '2026-10-15',
+        daysAgo: 62,
+        ref: 'BOA7721902',
+        balanceAfter: 34755.00,
+        rawSms: 'BoA Alert: Your account ****7104 has been debited with ETB 6,400.00 at Shoa Supermarket Bole. Ref: BOA7721902.'
+      },
+      {
+        id: 'tx-15',
+        accountId: 'telebirr',
+        type: 'in',
+        amount: 8200.00,
+        fee: 0.00,
+        merchant: 'Melaku Bekele',
+        category: 'Transfer',
+        timestamp: 'Aug 21, 2026 • 1:18 PM',
+        dateStr: '2026-08-21',
+        daysAgo: 117,
+        ref: 'BL7401928M',
+        balanceAfter: 12613.50,
+        rawSms: 'You have received ETB 8,200.00 from Melaku Bekele on 21/08/2026. Ref: BL7401928M.'
+      },
+      {
+        id: 'tx-16',
+        accountId: 'cbe',
+        type: 'out',
+        amount: 19500.00,
+        fee: 25.00,
+        merchant: 'Selamawit Tadesse (Rent)',
+        category: 'Housing & Rent',
+        timestamp: 'Jul 06, 2026 • 10:30 AM',
+        dateStr: '2026-07-06',
+        daysAgo: 163,
+        ref: 'FT261872001R',
+        balanceAfter: 31200.00,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been debited with ETB 19,500.00 for Transfer to Selamawit Tadesse (Rent).'
+      },
+      {
+        id: 'tx-17',
+        accountId: 'cbe',
+        type: 'in',
+        amount: 39500.00,
+        fee: 0.00,
+        merchant: 'Tech Solutions PLC (Payroll)',
+        category: 'Salary & Income',
+        timestamp: 'May 29, 2026 • 4:40 PM',
+        dateStr: '2026-05-29',
+        daysAgo: 201,
+        ref: 'FT261490012P',
+        balanceAfter: 50725.00,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been credited with ETB 39,500.00 from Tech Solutions PLC (Payroll).'
+      },
+      {
+        id: 'tx-18',
+        accountId: 'boa',
+        type: 'out',
+        amount: 3150.00,
+        fee: 10.00,
+        merchant: 'Ethiopian Electric Utility',
+        category: 'Utilities',
+        timestamp: 'Mar 19, 2026 • 11:45 AM',
+        dateStr: '2026-03-19',
+        daysAgo: 272,
+        ref: 'BOA6102931',
+        balanceAfter: 41170.00,
+        rawSms: 'BoA Alert: Your account ****7104 has been debited with ETB 3,150.00 for Ethiopian Electric Utility Bill Payment.'
+      },
+      // --- 2025 TRANSACTIONS ---
+      {
+        id: 'tx-19',
+        accountId: 'cbe',
+        type: 'in',
+        amount: 145000.00,
+        fee: 0.00,
+        merchant: 'Tech Solutions PLC (Payroll)',
+        category: 'Salary & Income',
+        timestamp: 'Dec 28, 2025 • 4:00 PM',
+        dateStr: '2025-12-28',
+        daysAgo: 353,
+        ref: 'FT253629910A',
+        balanceAfter: 68400.00,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been credited with ETB 145,000.00 from Tech Solutions PLC (Q4 Payroll & Bonus).'
+      },
+      {
+        id: 'tx-20',
+        accountId: 'cbe',
+        type: 'out',
+        amount: 68000.00,
+        fee: 50.00,
+        merchant: 'Selamawit Tadesse (Rent)',
+        category: 'Housing & Rent',
+        timestamp: 'Nov 10, 2025 • 12:15 PM',
+        dateStr: '2025-11-10',
+        daysAgo: 401,
+        ref: 'FT253140098R',
+        balanceAfter: 32100.00,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been debited with ETB 68,000.00 for 4-Month Apartment Rent to Selamawit Tadesse.'
+      },
+      {
+        id: 'tx-21',
+        accountId: 'awash',
+        type: 'in',
+        amount: 54000.00,
+        fee: 0.00,
+        merchant: 'Upwork FX Remittance',
+        category: 'Salary & Income',
+        timestamp: 'Aug 14, 2025 • 3:20 PM',
+        dateStr: '2025-08-14',
+        daysAgo: 489,
+        ref: 'AW5510923',
+        balanceAfter: 44200.00,
+        rawSms: 'AwashBank: Your account ****3319 has been credited with ETB 54,000.00 by Upwork FX Remittance.'
+      },
+      {
+        id: 'tx-22',
+        accountId: 'telebirr',
+        type: 'out',
+        amount: 18500.00,
+        fee: 25.00,
+        merchant: 'Abebe Fikadu (Family)',
+        category: 'Transfer',
+        timestamp: 'Jun 04, 2025 • 5:10 PM',
+        dateStr: '2025-06-04',
+        daysAgo: 560,
+        ref: 'BL5109283F',
+        balanceAfter: 9400.00,
+        rawSms: 'You have transferred ETB 18,500.00 to Abebe Fikadu via Telebirr. Ref: BL5109283F.'
+      },
+      {
+        id: 'tx-23',
+        accountId: 'boa',
+        type: 'out',
+        amount: 14200.00,
+        fee: 20.00,
+        merchant: 'Gast Solar & Electronics',
+        category: 'Utilities',
+        timestamp: 'Feb 19, 2025 • 2:40 PM',
+        dateStr: '2025-02-19',
+        daysAgo: 665,
+        ref: 'BOA4491022',
+        balanceAfter: 29800.00,
+        rawSms: 'BoA Alert: Your account ****7104 has been debited with ETB 14,200.00 at Gast Solar & Electronics.'
+      },
+      // --- 2024 TRANSACTIONS ---
+      {
+        id: 'tx-24',
+        accountId: 'cbe',
+        type: 'in',
+        amount: 112000.00,
+        fee: 0.00,
+        merchant: 'Addis FinTech Consulting',
+        category: 'Salary & Income',
+        timestamp: 'Nov 25, 2024 • 4:15 PM',
+        dateStr: '2024-11-25',
+        daysAgo: 751,
+        ref: 'FT243309182C',
+        balanceAfter: 49200.00,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been credited with ETB 112,000.00 from Addis FinTech Consulting.'
+      },
+      {
+        id: 'tx-25',
+        accountId: 'cbe',
+        type: 'out',
+        amount: 54000.00,
+        fee: 45.00,
+        merchant: 'Selamawit Tadesse (Rent)',
+        category: 'Housing & Rent',
+        timestamp: 'Sep 03, 2024 • 11:00 AM',
+        dateStr: '2024-09-03',
+        daysAgo: 834,
+        ref: 'FT242470019R',
+        balanceAfter: 18400.00,
+        rawSms: 'Dear Customer, your Account 1000****4821 has been debited with ETB 54,000.00 for Rent Transfer to Selamawit Tadesse.'
+      },
+      {
+        id: 'tx-26',
+        accountId: 'telebirr',
+        type: 'in',
+        amount: 16400.00,
+        fee: 0.00,
+        merchant: 'Dawit Mekonnen',
+        category: 'Transfer',
+        timestamp: 'May 17, 2024 • 1:50 PM',
+        dateStr: '2024-05-17',
+        daysAgo: 943,
+        ref: 'BL3301928D',
+        balanceAfter: 11200.00,
+        rawSms: 'You have received ETB 16,400.00 from Dawit Mekonnen on 17/05/2024. Ref: BL3301928D.'
+      },
+      {
+        id: 'tx-27',
+        accountId: 'awash',
+        type: 'out',
+        amount: 12800.00,
+        fee: 15.00,
+        merchant: 'Shoa Supermarket Bole',
+        category: 'Food & Dining',
+        timestamp: 'Feb 11, 2024 • 5:35 PM',
+        dateStr: '2024-02-11',
+        daysAgo: 1039,
+        ref: 'AW3102931',
+        balanceAfter: 15400.00,
+        rawSms: 'AwashBank: Your account ****3319 has been debited with ETB 12,800.00 at Shoa Supermarket Bole.'
+      }
+    ];
+
+    let directionFilter = 'all'; // 'all' | 'in' | 'out'
+    let hideBalances = false;
+    let activeInspectorSMS = '';
+
+    // Analytics State
+    let analyticsGranularity = 'month'; // 'month' | 'quarter' | 'year'
+    let counterpartySort = 'volume';    // 'volume' | 'count'
+    const monthNamesShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthNamesFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+    // =========================================================================
+    // 2. CORE HELPER & ACCOUNT SCOPE MANAGEMENT FUNCTIONS
+    // =========================================================================
+    function formatETB(num) {
+      return Number(num || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function getAccountById(id) {
+      return accounts.find(a => a.id === id) || accounts[0];
+    }
+
+    function getSelectedAccounts() {
+      const sel = accounts.filter(a => a.selected);
+      return sel.length > 0 ? sel : [accounts[0]];
+    }
+
+    function toggleAccountSelection(id) {
+      const target = getAccountById(id);
+      const selectedCount = accounts.filter(a => a.selected).length;
+      if (target.selected && selectedCount === 1) {
+        showToast('At least one account must remain active');
+        return;
+      }
+      target.selected = !target.selected;
+      refreshAllViews();
+    }
+
+    function isolateAccount(id) {
+      accounts.forEach(a => {
+        a.selected = (a.id === id);
+      });
+      const acc = getAccountById(id);
+      showToast(`Isolated ${acc.shortName} (${acc.senderId}) ledger`);
+      refreshAllViews();
+    }
+
+    function isolateSingleDefault() {
+      isolateAccount('cbe');
+    }
+
+    function selectAllAccounts() {
+      accounts.forEach(a => { a.selected = true; });
+      showToast('Merged all 4 SMS accounts');
+      refreshAllViews();
+    }
+
+    function setDirectionFilter(dir) {
+      directionFilter = dir;
+      ['all', 'in', 'out'].forEach(d => {
+        const btn = document.getElementById(`dir-btn-${d}`);
+        btn.className = d === dir
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-emerald-800 shadow-xs transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition';
+      });
+      renderDashboard();
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 3. TOP ACCOUNT SCOPE PILLS & OVERVIEW DASHBOARD RENDERERS
+    // =========================================================================
+    function renderFilterPills() {
+      const container = document.getElementById('account-filter-pills');
+      const activeCount = accounts.filter(a => a.selected).length;
+      document.getElementById('header-subtitle').textContent =
+        activeCount === accounts.length
+          ? `Monitoring all ${accounts.length} SMS Sender IDs`
+          : `Filtered to ${activeCount} of ${accounts.length} SMS accounts`;
+
+      container.innerHTML = accounts.map(acc => {
+        const activeClasses = acc.selected
+          ? 'bg-emerald-900 text-white border-emerald-900 shadow-xs'
+          : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200/70';
+
+        return `
+          <button onclick="toggleAccountSelection('${acc.id}')" class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold transition ${activeClasses}">
+            <span class="w-2 h-2 rounded-full ${acc.selected ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+            <span>${acc.shortName}</span>
+            <span class="text-[9px] font-mono opacity-75">(${acc.senderId})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDashboard() {
+      const selected = getSelectedAccounts();
+      const selectedIds = new Set(selected.map(a => a.id));
+
+      // 1. Hero Balance & Scope Badge
+      const totalBal = selected.reduce((sum, a) => sum + a.balance, 0);
+      document.getElementById('hero-total-balance').textContent = hideBalances ? '••••••••' : formatETB(totalBal);
+      document.getElementById('balance-scope-badge').textContent =
+        selected.length === 1
+          ? `Isolated: ${selected[0].name} (${selected[0].mask})`
+          : `${selected.length} Accounts Merged (${selected.map(a => a.shortName).join(', ')})`;
+
+      // Current Month (Dec 2026) In/Out for Hero Tiles
+      const decTxs = transactions.filter(t => selectedIds.has(t.accountId) && (t.dateStr || '').startsWith('2026-12'));
+      const decIn = decTxs.filter(t => t.type === 'in').reduce((s, t) => s + t.amount, 0);
+      const decOut = decTxs.filter(t => t.type === 'out').reduce((s, t) => s + t.amount, 0);
+
+      document.getElementById('hero-total-in').textContent = hideBalances ? '+ ETB ••••••' : `+ ETB ${formatETB(decIn)}`;
+      document.getElementById('hero-total-out').textContent = hideBalances ? '- ETB ••••••' : `- ETB ${formatETB(decOut)}`;
+
+      // 2. Account Wallets Horizontal Strip
+      document.getElementById('account-cards-strip').innerHTML = accounts.map(acc => {
+        const ringClass = acc.selected ? 'ring-2 ring-emerald-500 opacity-100' : 'opacity-55 hover:opacity-85';
+        return `
+          <div onclick="isolateAccount('${acc.id}')" class="shrink-0 w-[168px] rounded-2xl bg-gradient-to-br ${acc.cardGradient} text-white p-3.5 shadow-sm cursor-pointer transition ${ringClass}">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/15 backdrop-blur-xs">${acc.shortName}</span>
+              <input type="checkbox" ${acc.selected ? 'checked' : ''} onclick="event.stopPropagation(); toggleAccountSelection('${acc.id}')" class="w-3.5 h-3.5 accent-emerald-400 rounded cursor-pointer" title="Include in merged balance" />
+            </div>
+            <p class="text-[10px] text-white/75 font-mono">${acc.mask} • ID: ${acc.senderId}</p>
+            <p class="text-sm font-extrabold tabular-nums mt-1">${hideBalances ? 'ETB ••••••' : 'ETB ' + formatETB(acc.balance)}</p>
+            <p class="text-[9px] text-white/60 mt-1">Synced ${acc.lastSync}</p>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Transaction Feed Filtering
+      const searchQ = (document.getElementById('tx-search-input')?.value || '').trim().toLowerCase();
+      const filteredTxs = transactions.filter(tx => {
+        if (!selectedIds.has(tx.accountId)) return false;
+        if (directionFilter !== 'all' && tx.type !== directionFilter) return false;
+        if (searchQ) {
+          const hay = `${tx.merchant} ${tx.category} ${tx.ref} ${tx.rawSms}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('feed-scope-subtitle').textContent =
+        selected.length === 1
+          ? `Showing ${filteredTxs.length} SMS transactions for ${selected[0].shortName}`
+          : `Showing ${filteredTxs.length} SMS transactions across ${selected.length} accounts`;
+
+      const feedList = document.getElementById('transaction-feed-list');
+      if (filteredTxs.length === 0) {
+        feedList.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-2xl">No parsed SMS transactions match your current account/direction filter.</div>`;
+        return;
+      }
+
+      feedList.innerHTML = filteredTxs.map(tx => {
+        const acc = getAccountById(tx.accountId);
+        const isCredit = tx.type === 'in';
+        return `
+          <div onclick="openDetailModal('${tx.id}')" class="p-3 rounded-2xl bg-slate-50/90 hover:bg-emerald-50/50 border border-slate-200/70 flex items-center justify-between gap-2.5 cursor-pointer transition active:scale-[0.99]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl ${isCredit ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-600'} flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  ${isCredit
+                    ? '<path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />'
+                    : '<path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />'}
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-900 truncate">${tx.merchant}</p>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-md border ${acc.badgeBg}">${acc.shortName}</span>
+                  <span class="text-[10px] text-slate-500 truncate">${tx.timestamp.split('•')[0].trim()}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0">
+              <p class="text-xs font-extrabold tabular-nums ${isCredit ? 'text-emerald-600' : 'text-slate-900'}">
+                ${isCredit ? '+' : '-'} ETB ${formatETB(tx.amount)}
+              </p>
+              <p class="text-[10px] text-slate-400 tabular-nums">Bal: ${hideBalances ? '••••' : formatETB(tx.balanceAfter)}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. SMS RULES & ACCOUNTS MANAGER RENDERERS
+    // =========================================================================
+    function renderRulesAndAccounts() {
+      const rulesList = document.getElementById('sms-rules-list');
+      if (rulesList) {
+        rulesList.innerHTML = accounts.map(acc => `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg border ${acc.badgeBg}">${acc.senderId}</span>
+                <span class="text-xs font-bold text-slate-900">${acc.name}</span>
+              </div>
+              <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Active</span>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] overflow-x-auto">
+              /${acc.regexPattern}/i
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const mgrList = document.getElementById('accounts-manager-list');
+      if (mgrList) {
+        mgrList.innerHTML = accounts.map(acc => `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-xs ${acc.badgeBg}">
+                ${acc.shortName}
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-900">${acc.name}</p>
+                <p class="text-[11px] text-slate-500 font-mono">${acc.mask} • Sender: ${acc.senderId}</p>
+                <p class="text-xs font-extrabold text-emerald-700 tabular-nums mt-0.5">ETB ${formatETB(acc.balance)}</p>
+              </div>
+            </div>
+            <label class="inline-flex items-center cursor-pointer">
+              <input type="checkbox" ${acc.selected ? 'checked' : ''} onchange="toggleAccountSelection('${acc.id}')" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+            </label>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 5. COMPREHENSIVE ANALYTICS ENGINE (MULTI-YEAR, MONTHLY, COUNTERPARTIES)
+    // =========================================================================
+    function setAnalyticsGranularity(gran) {
+      analyticsGranularity = gran;
+      ['month', 'quarter', 'year'].forEach(g => {
+        const btn = document.getElementById(`gran-btn-${g}`);
+        if (g === gran) {
+          btn.className = 'px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-500 text-emerald-950 transition';
+        } else {
+          btn.className = 'px-2 py-1 rounded-lg text-[10px] font-semibold text-emerald-200 hover:text-white transition';
+        }
+      });
+      populateAnalyticsSubperiodDropdown();
+      renderAnalytics();
+    }
+
+    function onAnalyticsYearChange() {
+      populateAnalyticsSubperiodDropdown();
+      renderAnalytics();
+    }
+
+    function populateAnalyticsSubperiodDropdown() {
+      const yearVal = document.getElementById('analytics-year-select').value;
+      const subSelect = document.getElementById('analytics-subperiod-select');
+      const labelEl = document.getElementById('analytics-subperiod-label');
+
+      if (analyticsGranularity === 'year') {
+        labelEl.textContent = 'Comparison Mode';
+        subSelect.innerHTML = `<option value="all" class="text-slate-900">Yearly Breakdown</option>`;
+        subSelect.disabled = true;
+        subSelect.classList.add('opacity-60');
+        return;
+      }
+
+      subSelect.disabled = false;
+      subSelect.classList.remove('opacity-60');
+
+      if (analyticsGranularity === 'quarter') {
+        labelEl.textContent = 'Filter Quarter';
+        subSelect.innerHTML = `
+          <option value="all" class="text-slate-900">All Quarters (Q1–Q4)</option>
+          <option value="Q1" class="text-slate-900">Q1 (Jan – Mar)</option>
+          <option value="Q2" class="text-slate-900">Q2 (Apr – Jun)</option>
+          <option value="Q3" class="text-slate-900">Q3 (Jul – Sep)</option>
+          <option value="Q4" class="text-slate-900">Q4 (Oct – Dec)</option>
+        `;
+      } else {
+        labelEl.textContent = 'Filter Month';
+        const yearSuffix = yearVal === 'all' ? ' (All Years)' : ` ${yearVal}`;
+        let opts = `<option value="all" class="text-slate-900">All Months${yearSuffix}</option>`;
+        monthNamesFull.forEach((mName, idx) => {
+          const mNum = String(idx + 1).padStart(2, '0');
+          opts += `<option value="${mNum}" class="text-slate-900">${mName}${yearVal !== 'all' ? ' ' + yearVal : ''}</option>`;
+        });
+        subSelect.innerHTML = opts;
+      }
+    }
+
+    function getTxDateParts(tx) {
+      const parts = (tx.dateStr || '2026-12-16').split('-');
+      const year = parts[0];
+      const month = parts[1];
+      const mIdx = parseInt(month, 10) - 1;
+      const qNum = Math.floor(mIdx / 3) + 1;
+      return { year, month, mIdx, quarter: `Q${qNum}` };
+    }
+
+    function getAnalyticsScopedTransactions() {
+      const selectedIds = new Set(getSelectedAccounts().map(a => a.id));
+      const yearVal = document.getElementById('analytics-year-select').value;
+      const subVal = document.getElementById('analytics-subperiod-select').value;
+
+      return transactions.filter(tx => {
+        if (!selectedIds.has(tx.accountId)) return false;
+        const { year, month, quarter } = getTxDateParts(tx);
+        if (yearVal !== 'all' && year !== yearVal) return false;
+        if (analyticsGranularity === 'month' && subVal !== 'all' && month !== subVal) return false;
+        if (analyticsGranularity === 'quarter' && subVal !== 'all' && quarter !== subVal) return false;
+        return true;
+      });
+    }
+
+    function setCounterpartySort(mode) {
+      counterpartySort = mode;
+      document.getElementById('cp-sort-volume').className = mode === 'volume'
+        ? 'px-2 py-1 rounded-lg text-[10px] font-bold bg-white text-emerald-800 shadow-xs transition'
+        : 'px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('cp-sort-count').className = mode === 'count'
+        ? 'px-2 py-1 rounded-lg text-[10px] font-bold bg-white text-emerald-800 shadow-xs transition'
+        : 'px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-600 hover:text-slate-900 transition';
+      renderCounterpartyLeaderboards();
+    }
+
+    function renderAnalytics() {
+      const selected = getSelectedAccounts();
+      const scopedTxs = getAnalyticsScopedTransactions();
+      const yearVal = document.getElementById('analytics-year-select').value;
+      const subVal = document.getElementById('analytics-subperiod-select').value;
+
+      // Update Period Header Title & Scope Subtitle
+      let periodLabel = yearVal === 'all' ? 'All Years (2024 – 2026)' : `Year ${yearVal}`;
+      if (analyticsGranularity === 'month' && subVal !== 'all') {
+        const mName = monthNamesFull[parseInt(subVal, 10) - 1];
+        periodLabel = yearVal === 'all' ? `${mName} (Across 2024–2026)` : `${mName} ${yearVal}`;
+      } else if (analyticsGranularity === 'quarter' && subVal !== 'all') {
+        periodLabel = yearVal === 'all' ? `${subVal} (Across 2024–2026)` : `${subVal} ${yearVal}`;
+      }
+
+      document.getElementById('analytics-hero-title').textContent = periodLabel;
+      document.getElementById('analytics-scope-label').textContent =
+        selected.length === 1
+          ? `Isolated: ${selected[0].name} (${selected[0].senderId})`
+          : `Merged: ${selected.map(a => a.shortName).join(' + ')}`;
+      document.getElementById('analytics-tx-total-pill').textContent = `${scopedTxs.length} SMS`;
+
+      // 1. Compute Executive KPI Strip
+      const credits = scopedTxs.filter(t => t.type === 'in');
+      const debits = scopedTxs.filter(t => t.type === 'out');
+
+      const totalIn = credits.reduce((s, t) => s + t.amount, 0);
+      const totalOut = debits.reduce((s, t) => s + t.amount, 0);
+      const totalFees = scopedTxs.reduce((s, t) => s + (t.fee || 0), 0);
+      const netFlow = totalIn - totalOut;
+      const savingsRate = totalIn > 0 ? Math.round(((totalIn - totalOut) / totalIn) * 100) : 0;
+
+      const netEl = document.getElementById('kpi-net-flow');
+      netEl.textContent = `${netFlow >= 0 ? '+' : '-'} ETB ${formatETB(Math.abs(netFlow))}`;
+      netEl.className = `text-xl font-extrabold tabular-nums mt-0.5 ${netFlow >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+
+      const badgeEl = document.getElementById('kpi-savings-badge');
+      badgeEl.textContent = savingsRate >= 0 ? `Net Retention ${savingsRate}%` : `Deficit ${Math.abs(savingsRate)}%`;
+      badgeEl.className = savingsRate >= 0
+        ? 'inline-block text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'inline-block text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+
+      document.getElementById('kpi-fee-summary').textContent = `Parsed Fees & VAT: ETB ${formatETB(totalFees)}`;
+
+      const avgIn = credits.length ? totalIn / credits.length : 0;
+      const avgOut = debits.length ? totalOut / debits.length : 0;
+
+      document.getElementById('kpi-total-in').textContent = `ETB ${formatETB(totalIn)}`;
+      document.getElementById('kpi-in-meta').textContent = `${credits.length} credits • Avg ${formatETB(avgIn)}`;
+
+      document.getElementById('kpi-total-out').textContent = `ETB ${formatETB(totalOut)}`;
+      document.getElementById('kpi-out-meta').textContent = `${debits.length} debits • Avg ${formatETB(avgOut)}`;
+
+      // Largest Single Movement
+      const maxInTx = credits.reduce((best, t) => (!best || t.amount > best.amount ? t : best), null);
+      const maxOutTx = debits.reduce((best, t) => (!best || t.amount > best.amount ? t : best), null);
+
+      document.getElementById('kpi-max-in-amt').textContent = maxInTx ? `+ ETB ${formatETB(maxInTx.amount)}` : 'ETB 0.00';
+      document.getElementById('kpi-max-in-party').textContent = maxInTx
+        ? `${maxInTx.merchant} (${getAccountById(maxInTx.accountId).shortName})`
+        : 'No incoming SMS';
+
+      document.getElementById('kpi-max-out-amt').textContent = maxOutTx ? `- ETB ${formatETB(maxOutTx.amount)}` : 'ETB 0.00';
+      document.getElementById('kpi-max-out-party').textContent = maxOutTx
+        ? `${maxOutTx.merchant} (${getAccountById(maxOutTx.accountId).shortName})`
+        : 'No outgoing SMS';
+
+      // 2. Render Cash Flow SVG Trajectory Chart
+      renderCashflowChart(scopedTxs, yearVal);
+
+      // 3. Render Counterparty Leaderboards ("Most Birr Received From" & "Most Birr Sent To")
+      renderCounterpartyLeaderboards();
+
+      // 4. Category Breakdown & Channel Volume Share
+      const totalExp = totalOut || 1;
+      const byCat = {};
+      debits.forEach(t => {
+        byCat[t.category] = (byCat[t.category] || 0) + t.amount;
+      });
+
+      const sortedCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      const catContainer = document.getElementById('category-breakdown-list');
+
+      if (sortedCats.length === 0) {
+        catContainer.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">No outgoing SMS expenses in this period.</p>`;
+      } else {
+        catContainer.innerHTML = sortedCats.map(([cat, amt]) => {
+          const pct = Math.round((amt / totalExp) * 100);
+          return `
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-800">${cat}</span>
+                <span class="font-bold text-slate-900 tabular-nums">ETB ${formatETB(amt)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Bank / SMS Channel Turnover Share (In + Out in period)
+      const totalTurnover = (totalIn + totalOut) || 1;
+      document.getElementById('account-share-bars').innerHTML = selected.map(acc => {
+        const accVol = scopedTxs.filter(t => t.accountId === acc.id).reduce((s, t) => s + t.amount, 0);
+        const pct = Math.round((accVol / totalTurnover) * 100);
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full ${acc.dotColor}"></span>
+                <span class="font-semibold text-slate-800">${acc.shortName}</span>
+                <span class="text-[10px] font-mono text-slate-400">(${acc.senderId})</span>
+              </div>
+              <span class="font-bold text-slate-900 tabular-nums">ETB ${formatETB(accVol)} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${acc.dotColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 5. Render Automated SMS Ledger Insights
+      renderSmartInsights(scopedTxs, credits, debits, totalFees, periodLabel);
+    }
+
+    function renderCashflowChart(scopedTxs, yearVal) {
+      const container = document.getElementById('cashflow-svg-container');
+      const selectedIds = new Set(getSelectedAccounts().map(a => a.id));
+
+      // Build buckets based on granularity
+      let buckets = [];
+      if (analyticsGranularity === 'year' || yearVal === 'all') {
+        buckets = ['2024', '2025', '2026'].map(yr => ({ key: yr, label: yr, inAmt: 0, outAmt: 0 }));
+        transactions.forEach(tx => {
+          if (!selectedIds.has(tx.accountId)) return;
+          const { year } = getTxDateParts(tx);
+          const b = buckets.find(item => item.key === year);
+          if (b) {
+            if (tx.type === 'in') b.inAmt += tx.amount;
+            else b.outAmt += tx.amount;
+          }
+        });
+      } else if (analyticsGranularity === 'quarter') {
+        buckets = ['Q1', 'Q2', 'Q3', 'Q4'].map(q => ({ key: q, label: `${q} '${yearVal.slice(2)}`, inAmt: 0, outAmt: 0 }));
+        transactions.forEach(tx => {
+          if (!selectedIds.has(tx.accountId)) return;
+          const { year, quarter } = getTxDateParts(tx);
+          if (year !== yearVal) return;
+          const b = buckets.find(item => item.key === quarter);
+          if (b) {
+            if (tx.type === 'in') b.inAmt += tx.amount;
+            else b.outAmt += tx.amount;
+          }
+        });
+      } else {
+        // Monthly buckets for the selected year
+        buckets = monthNamesShort.map((mName, idx) => ({
+          key: String(idx + 1).padStart(2, '0'),
+          label: mName,
+          inAmt: 0,
+          outAmt: 0
+        }));
+        transactions.forEach(tx => {
+          if (!selectedIds.has(tx.accountId)) return;
+          const { year, month } = getTxDateParts(tx);
+          if (year !== yearVal) return;
+          const b = buckets.find(item => item.key === month);
+          if (b) {
+            if (tx.type === 'in') b.inAmt += tx.amount;
+            else b.outAmt += tx.amount;
+          }
+        });
+      }
+
+      const maxVal = Math.max(...buckets.map(b => Math.max(b.inAmt, b.outAmt)), 1000);
+      const chartW = Math.max(360, buckets.length * 46);
+      const chartH = 155;
+      const plotTop = 16;
+      const plotBottom = 128;
+      const plotH = plotBottom - plotTop;
+      const colW = chartW / buckets.length;
+
+      let barsSvg = '';
+      let linePoints = [];
+
+      buckets.forEach((b, idx) => {
+        const centerX = idx * colW + colW / 2;
+        const inH = Math.round((b.inAmt / maxVal) * plotH);
+        const outH = Math.round((b.outAmt / maxVal) * plotH);
+        const inY = plotBottom - inH;
+        const outY = plotBottom - outH;
+
+        const netVal = b.inAmt - b.outAmt;
+        const normNet = Math.max(0, Math.min(1, (netVal + maxVal) / (2 * maxVal)));
+        const netY = Math.round(plotBottom - normNet * plotH);
+        linePoints.push(`${centerX},${netY}`);
+
+        barsSvg += `
+          <g class="cursor-pointer group" onclick="inspectChartBucket('${b.label}', ${b.inAmt}, ${b.outAmt})" onmouseenter="inspectChartBucket('${b.label}', ${b.inAmt}, ${b.outAmt})">
+            <rect x="${idx * colW + 2}" y="${plotTop}" width="${colW - 4}" height="${plotH}" rx="6" fill="transparent" class="group-hover:fill-emerald-50/80 transition" />
+            <rect x="${centerX - 9}" y="${inY}" width="8" height="${Math.max(inH, 2)}" rx="3" fill="#10B981" />
+            <rect x="${centerX + 1}" y="${outY}" width="8" height="${Math.max(outH, 2)}" rx="3" fill="#FB7185" />
+            <circle cx="${centerX}" cy="${netY}" r="3" fill="#0A2E1F" stroke="#FFFFFF" stroke-width="1.2" />
+            <text x="${centerX}" y="145" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748B">${b.label}</text>
+          </g>
+        `;
+      });
+
+      const polylineSvg = linePoints.length > 1
+        ? `<polyline fill="none" stroke="#0A2E1F" stroke-width="1.8" stroke-dasharray="3,2" points="${linePoints.join(' ')}" opacity="0.7" />`
+        : '';
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${chartW} ${chartH}" class="w-full min-w-[${chartW}px] h-[155px] select-none">
+          <line x1="0" y1="${plotBottom}" x2="${chartW}" y2="${plotBottom}" stroke="#E2E8F0" stroke-width="1" />
+          <line x1="0" y1="${plotTop + plotH / 2}" x2="${chartW}" y2="${plotTop + plotH / 2}" stroke="#F1F5F9" stroke-width="1" stroke-dasharray="3,3" />
+          ${barsSvg}
+          ${polylineSvg}
+        </svg>
+      `;
+
+      // Default tooltip strip to the most recent active bucket with data
+      const lastActive = [...buckets].reverse().find(b => b.inAmt > 0 || b.outAmt > 0) || buckets[buckets.length - 1];
+      if (lastActive) {
+        inspectChartBucket(lastActive.label, lastActive.inAmt, lastActive.outAmt);
+      }
+    }
+
+    function inspectChartBucket(label, inAmt, outAmt) {
+      document.getElementById('chart-hover-period').textContent = `Period: ${label}`;
+      document.getElementById('chart-hover-in').textContent = `+ETB ${formatETB(inAmt)}`;
+      document.getElementById('chart-hover-out').textContent = `-ETB ${formatETB(outAmt)}`;
+    }
+
+    function aggregateCounterparties(txList, direction) {
+      const map = {};
+      txList.filter(t => t.type === direction).forEach(t => {
+        const key = t.merchant.trim();
+        if (!map[key]) {
+          map[key] = {
+            name: key,
+            total: 0,
+            count: 0,
+            channels: new Set(),
+            category: t.category,
+            txs: []
+          };
+        }
+        map[key].total += t.amount;
+        map[key].count += 1;
+        map[key].channels.add(t.accountId);
+        map[key].txs.push(t);
+      });
+
+      const arr = Object.values(map);
+      if (counterpartySort === 'count') {
+        arr.sort((a, b) => b.count - a.count || b.total - a.total);
+      } else {
+        arr.sort((a, b) => b.total - a.total || b.count - a.count);
+      }
+      return arr;
+    }
+
+    function renderCounterpartyLeaderboards() {
+      const scopedTxs = getAnalyticsScopedTransactions();
+      const searchQ = (document.getElementById('cp-search-input')?.value || '').trim().toLowerCase();
+
+      const allSources = aggregateCounterparties(scopedTxs, 'in');
+      const allDestinations = aggregateCounterparties(scopedTxs, 'out');
+
+      const totalInVol = allSources.reduce((s, item) => s + item.total, 0) || 1;
+      const totalOutVol = allDestinations.reduce((s, item) => s + item.total, 0) || 1;
+
+      const filteredSources = searchQ
+        ? allSources.filter(s => s.name.toLowerCase().includes(searchQ) || s.category.toLowerCase().includes(searchQ))
+        : allSources;
+      const filteredDestinations = searchQ
+        ? allDestinations.filter(d => d.name.toLowerCase().includes(searchQ) || d.category.toLowerCase().includes(searchQ))
+        : allDestinations;
+
+      document.getElementById('cp-in-count-badge').textContent = `${filteredSources.length} source${filteredSources.length === 1 ? '' : 's'}`;
+      document.getElementById('cp-out-count-badge').textContent = `${filteredDestinations.length} destination${filteredDestinations.length === 1 ? '' : 's'}`;
+
+      const renderRows = (items, totalVol, direction) => {
+        if (items.length === 0) {
+          return `<div class="text-[11px] text-slate-400 bg-slate-50 rounded-2xl p-3 text-center">No matching ${direction === 'in' ? 'incoming senders' : 'outgoing recipients'} in this filter.</div>`;
+        }
+
+        return items.map((item, index) => {
+          const sharePct = Math.max(2, Math.round((item.total / totalVol) * 100));
+          const channelBadges = Array.from(item.channels).map(accId => {
+            const acc = getAccountById(accId);
+            return `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded-md border ${acc.badgeBg}">${acc.shortName}</span>`;
+          }).join('');
+
+          const barColor = direction === 'in' ? 'bg-emerald-500' : 'bg-rose-400';
+          const amtColor = direction === 'in' ? 'text-emerald-700' : 'text-slate-900';
+          const escapedName = item.name.replace(/'/g, "\\'");
+
+          return `
+            <div onclick="openCounterpartyModal('${escapedName}', '${direction}')" class="p-2.5 rounded-2xl bg-slate-50/90 hover:bg-emerald-50/50 border border-slate-200/70 cursor-pointer transition active:scale-[0.99]">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-lg bg-white border border-slate-200 text-[10px] font-extrabold text-slate-600 flex items-center justify-center shrink-0">
+                    #${index + 1}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-slate-900 truncate">${item.name}</p>
+                    <div class="flex items-center gap-1 mt-0.5 flex-wrap">
+                      ${channelBadges}
+                      <span class="text-[10px] text-slate-500">• ${item.count} SMS</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="text-right shrink-0">
+                  <p class="text-xs font-extrabold tabular-nums ${amtColor}">
+                    ${direction === 'in' ? '+' : '-'} ETB ${formatETB(item.total)}
+                  </p>
+                  <p class="text-[10px] text-slate-400 tabular-nums">${sharePct}% of ${direction === 'in' ? 'inflow' : 'outflow'}</p>
+                </div>
+              </div>
+
+              <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full" style="width: ${sharePct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      document.getElementById('top-received-list').innerHTML = renderRows(filteredSources, totalInVol, 'in');
+      document.getElementById('top-sent-list').innerHTML = renderRows(filteredDestinations, totalOutVol, 'out');
+    }
+
+    function openCounterpartyModal(name, direction) {
+      const scopedTxs = getAnalyticsScopedTransactions().filter(
+        t => t.merchant.trim() === name && t.type === direction
+      );
+      if (scopedTxs.length === 0) return;
+
+      const total = scopedTxs.reduce((s, t) => s + t.amount, 0);
+      const avg = total / scopedTxs.length;
+
+      const badge = document.getElementById('cp-modal-dir-badge');
+      badge.textContent = direction === 'in' ? 'Incoming Sender' : 'Outgoing Recipient';
+      badge.className = direction === 'in'
+        ? 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+        : 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+
+      document.getElementById('cp-modal-period-badge').textContent = document.getElementById('analytics-hero-title').textContent;
+      document.getElementById('cp-modal-name').textContent = name;
+      document.getElementById('cp-modal-total').textContent = `${direction === 'in' ? '+' : '-'} ETB ${formatETB(total)}`;
+      document.getElementById('cp-modal-count').textContent = `${scopedTxs.length} Parsed SMS`;
+      document.getElementById('cp-modal-avg').textContent = `Avg: ETB ${formatETB(avg)}`;
+
+      document.getElementById('cp-modal-tx-list').innerHTML = scopedTxs.map(tx => {
+        const acc = getAccountById(tx.accountId);
+        return `
+          <div onclick="closeCounterpartyModal(); openDetailModal('${tx.id}')" class="p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50/40 border border-slate-200/80 cursor-pointer transition">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-md border ${acc.badgeBg}">${acc.shortName}</span>
+                <span class="text-[10px] font-mono text-slate-400">${tx.ref}</span>
+              </div>
+              <span class="text-xs font-extrabold tabular-nums ${direction === 'in' ? 'text-emerald-700' : 'text-slate-900'}">
+                ${direction === 'in' ? '+' : '-'} ETB ${formatETB(tx.amount)}
+              </span>
+            </div>
+            <p class="text-[10px] text-slate-500 mb-1">${tx.timestamp}</p>
+            <p class="text-[10px] font-mono text-slate-600 line-clamp-2 bg-white p-2 rounded-xl border border-slate-100">${tx.rawSms}</p>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('counterparty-modal').classList.remove('hidden');
+    }
+
+    function closeCounterpartyModal() {
+      document.getElementById('counterparty-modal').classList.add('hidden');
+    }
+
+    function renderSmartInsights(scopedTxs, credits, debits, totalFees, periodLabel) {
+      const container = document.getElementById('smart-sms-insights-list');
+      const topSource = aggregateCounterparties(scopedTxs, 'in')[0];
+      const topDest = aggregateCounterparties(scopedTxs, 'out')[0];
+
+      const insights = [];
+      if (topSource) {
+        insights.push({
+          title: 'Primary Birr Source',
+          body: `${topSource.name} accounts for ETB ${formatETB(topSource.total)} across ${topSource.count} SMS alert(s) in ${periodLabel}.`,
+          accent: 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+        });
+      }
+      if (topDest) {
+        insights.push({
+          title: 'Top Outflow Destination',
+          body: `Most Birr was sent to ${topDest.name} (ETB ${formatETB(topDest.total)} over ${topDest.count} transaction(s)).`,
+          accent: 'border-slate-200 bg-white text-slate-800'
+        });
+      }
+      insights.push({
+        title: 'Bank & Mobile Money Fee Audit',
+        body: `SMS parser detected ETB ${formatETB(totalFees)} in cumulative bank service charges & VAT across ${scopedTxs.length} transactions.`,
+        accent: 'border-amber-200/80 bg-amber-50/50 text-amber-950'
+      });
+
+      container.innerHTML = insights.map(ins => `
+        <div class="rounded-2xl p-3 border ${ins.accent}">
+          <h4 class="text-xs font-bold mb-0.5">${ins.title}</h4>
+          <p class="text-[11px] opacity-90 leading-relaxed">${ins.body}</p>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tabName) {
+      ['dashboard', 'analytics', 'rules', 'accounts'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          navBtn.className = 'nav-item flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-emerald-700 bg-emerald-50/90 transition';
+        } else {
+          navBtn.className = 'nav-item flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-slate-400 hover:text-slate-700 transition';
+        }
+      });
+      document.getElementById('header-brand-title').textContent =
+        tabName === 'analytics' ? 'BirrPulse Analytics' : 'BirrPulse';
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // 6. LIVE SMS PARSER SIMULATOR LOGIC
+    // =========================================================================
+    const sampleTemplates = {
+      cbe_debit: {
+        sender: 'CBE',
+        text: 'Dear Customer, your Account 1000****4821 has been debited with ETB 1,450.00 for POS Payment at Kaldis Coffee Bole. Service charge ETB 5.00. Current Balance is ETB 82,795.00. Ref: FT263511902C.'
+      },
+      telebirr_in: {
+        sender: '127',
+        text: 'From 127: You have received ETB 3,200.00 from Hanna Girma (0911****21) on 16/12/2026 14:08:11. Your current Telebirr balance is ETB 15,680.50. Ref: BL9510042M.'
+      },
+      boa_debit: {
+        sender: 'BoA',
+        text: 'BoA Alert: Your account ****7104 has been debited with ETB 820.00 at TotalEnergies Bole Fuel Station. Available Bal: ETB 31,070.00. Ref: BOA9012833.'
+      },
+      awash_in: {
+        sender: 'AwashBank',
+        text: 'AwashBank: Your account ****3319 has been credited with ETB 15,000.00 from Consulting Milestone Payout. Current balance is ETB 35,300.00. Ref: AW8821044.'
+      }
+    };
+
+    function openSimulatorModal() {
+      document.getElementById('simulator-modal').classList.remove('hidden');
+      loadSampleSMS('cbe_debit');
+    }
+
+    function closeSimulatorModal() {
+      document.getElementById('simulator-modal').classList.add('hidden');
+    }
+
+    function loadSampleSMS(key) {
+      const tpl = sampleTemplates[key];
+      document.getElementById('sim-sender').value = tpl.sender;
+      document.getElementById('sim-sms-text').value = tpl.text;
+      previewParsedSMS();
+    }
+
+    function parseRawSMSText(sender, rawText) {
+      const senderToId = { 'CBE': 'cbe', '127': 'telebirr', 'BoA': 'boa', 'AwashBank': 'awash' };
+      const accountId = senderToId[sender] || 'cbe';
+      const acc = getAccountById(accountId);
+
+      const lower = rawText.toLowerCase();
+      const isCredit = /(credited|received|deposit)/i.test(lower);
+      const type = isCredit ? 'in' : 'out';
+
+      // Extract primary transaction amount
+      const amtMatch = rawText.match(/(?:debited with|credited with|received|transferred|paid|debited|credited)\s*ETB\s*([\d,]+(?:\.\d{1,2})?)/i)
+        || rawText.match(/ETB\s*([\d,]+(?:\.\d{1,2})?)/i);
+      const amount = amtMatch ? parseFloat(amtMatch[1].replace(/,/g, '')) : 500.00;
+
+      // Extract post-transaction balance if stated in SMS
+      const balMatch = rawText.match(/(?:Current Balance is|current Telebirr balance is|Available Bal:|Current balance is|balance:)\s*ETB\s*([\d,]+(?:\.\d{1,2})?)/i);
+      const balanceAfter = balMatch
+        ? parseFloat(balMatch[1].replace(/,/g, ''))
+        : (isCredit ? acc.balance + amount : Math.max(0, acc.balance - amount));
+
+      // Extract merchant / counterparty
+      let merchant = isCredit ? 'Incoming SMS Transfer' : 'Merchant SMS Payment';
+      const atMatch = rawText.match(/(?:at|from|to|by)\s+([A-Z][A-Za-z0-9\s&.-]{2,28})(?:\.|on\s|\(|Service|Current|Available|Ref|$)/);
+      if (atMatch && atMatch[1]) {
+        merchant = atMatch[1].trim();
+      }
+
+      // Auto-categorize
+      let category = isCredit ? 'Salary & Income' : 'Transfer';
+      if (/coffee|supermarket|burger|restaurant|cafe|food/i.test(lower)) category = 'Food & Dining';
+      else if (/fuel|totalenergies|ride|feres|taxi|transport/i.test(lower)) category = 'Transport';
+      else if (/telecom|electric|water|broadband|bill/i.test(lower)) category = 'Utilities';
+      else if (/data|airtime|package/i.test(lower)) category = 'Airtime & Data';
+
+      const refMatch = rawText.match(/Ref:\s*([A-Z0-9]+)/i);
+      const ref = refMatch ? refMatch[1] : `SMS${Math.floor(100000 + Math.random() * 900000)}`;
+
+      return { accountId, type, amount, balanceAfter, merchant, category, ref };
+    }
+
+    function previewParsedSMS() {
+      const sender = document.getElementById('sim-sender').value;
+      const text = document.getElementById('sim-sms-text').value;
+      const parsed = parseRawSMSText(sender, text);
+
+      const amtEl = document.getElementById('sim-prev-amount');
+      amtEl.textContent = `${parsed.type === 'in' ? '+' : '-'} ETB ${parsed.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      amtEl.className = parsed.type === 'in' ? 'font-bold text-emerald-600' : 'font-bold text-rose-600';
+
+      document.getElementById('sim-prev-balance').textContent = `ETB ${parsed.balanceAfter.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      document.getElementById('sim-prev-party').textContent = parsed.merchant;
+      document.getElementById('sim-prev-cat').textContent = parsed.category;
+    }
+
+    function commitSimulatedSMS() {
+      const sender = document.getElementById('sim-sender').value;
+      const text = document.getElementById('sim-sms-text').value.trim();
+      if (!text) return;
+
+      const parsed = parseRawSMSText(sender, text);
+      const acc = getAccountById(parsed.accountId);
+
+      // Update account balance & timestamp
+      acc.balance = parsed.balanceAfter;
+      acc.lastSync = 'Just now';
+      acc.selected = true; // Ensure user sees the newly updated account
+
+      transactions.unshift({
+        id: `tx-${Date.now()}`,
+        accountId: parsed.accountId,
+        type: parsed.type,
+        amount: parsed.amount,
+        fee: parsed.type === 'out' ? 5.00 : 0.00,
+        merchant: parsed.merchant,
+        category: parsed.category,
+        timestamp: 'Dec 16, 2026 • Just now',
+        dateStr: '2026-12-16',
+        daysAgo: 0,
+        ref: parsed.ref,
+        balanceAfter: parsed.balanceAfter,
+        rawSms: text
+      });
+
+      closeSimulatorModal();
+      refreshAllViews();
+      showToast(`Parsed ${acc.shortName} SMS: ${parsed.type === 'in' ? '+' : '-'}ETB ${parsed.amount.toLocaleString()}`);
+    }
+
+    // =========================================================================
+    // 7. TRANSACTION DETAIL INSPECTOR & PRIVACY TOGGLE
+    // =========================================================================
+    function openDetailModal(txId) {
+      const tx = transactions.find(t => t.id === txId);
+      if (!tx) return;
+      const acc = getAccountById(tx.accountId);
+      const isCredit = tx.type === 'in';
+
+      document.getElementById('detail-icon-box').textContent = acc.shortName;
+      document.getElementById('detail-icon-box').className = `w-10 h-10 rounded-2xl border flex items-center justify-center font-bold text-xs ${acc.badgeBg}`;
+      document.getElementById('detail-merchant').textContent = tx.merchant;
+      document.getElementById('detail-timestamp').textContent = tx.timestamp;
+
+      const dirLabel = document.getElementById('detail-direction-label');
+      dirLabel.textContent = isCredit ? 'Credit / Inflow' : 'Debit / Outflow';
+      dirLabel.className = isCredit
+        ? 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+        : 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+
+      const amtEl = document.getElementById('detail-amount');
+      amtEl.textContent = `${isCredit ? '+' : '-'} ETB ${formatETB(tx.amount)}`;
+      amtEl.className = `text-2xl font-extrabold mt-1.5 tabular-nums ${isCredit ? 'text-emerald-600' : 'text-slate-900'}`;
+
+      document.getElementById('detail-new-bal').innerHTML = `Post-SMS Balance: <span class="font-semibold text-slate-800">ETB ${formatETB(tx.balanceAfter)}</span>`;
+      document.getElementById('detail-account-name').textContent = `${acc.shortName} ${acc.mask}`;
+      document.getElementById('detail-sender-id').textContent = acc.senderId;
+      document.getElementById('detail-ref').textContent = tx.ref;
+      document.getElementById('detail-fee').textContent = `ETB ${tx.fee.toFixed(2)}`;
+      document.getElementById('detail-raw-sms').textContent = tx.rawSms;
+      activeInspectorSMS = tx.rawSms;
+
+      document.getElementById('tx-detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('tx-detail-modal').classList.add('hidden');
+    }
+
+    function copyRawSMS() {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = activeInspectorSMS;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('Original bank SMS copied to clipboard');
+    }
+
+    document.getElementById('toggle-privacy-btn').addEventListener('click', () => {
+      hideBalances = !hideBalances;
+      document.getElementById('eye-open-icon').classList.toggle('hidden', hideBalances);
+      document.getElementById('eye-closed-icon').classList.toggle('hidden', !hideBalances);
+      refreshAllViews();
+    });
+
+    function refreshAllViews() {
+      renderFilterPills();
+      renderDashboard();
+      renderAnalytics();
+      renderRulesAndAccounts();
+    }
+
+    // Initialize Application
+    window.addEventListener('DOMContentLoaded', () => {
+      populateAnalyticsSubperiodDropdown();
+      refreshAllViews();
+    });
+  </script>
+</body>
+</html>
